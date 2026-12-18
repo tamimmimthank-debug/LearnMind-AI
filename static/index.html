@@ -1,0 +1,106 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnMind AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
+header{padding:18px;background:#182438;text-align:center;border-bottom:1px solid #344258}
+header h2{margin:0;color:#65d6b2}
+header p{margin:7px 0 0;color:#aab7c8;font-size:13px}
+main{max-width:750px;margin:auto;padding:16px}
+#chat{height:65vh;overflow-y:auto;padding:10px}
+.msg{padding:13px 15px;margin:12px 0;border-radius:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.user{background:#285b70;margin-left:35px}
+.ai{background:#26354a;margin-right:35px}
+#status{color:#aab7c8;text-align:center;font-size:13px;padding:8px}
+form{display:flex;gap:8px;position:sticky;bottom:0;background:#101827;padding:12px 0}
+textarea{flex:1;resize:none;min-height:50px;max-height:120px;padding:14px;border-radius:12px;border:1px solid #52647a;background:#1d2a3d;color:white;font-size:16px}
+button{border:0;border-radius:12px;background:#48c6a2;color:#10221d;font-weight:bold;padding:0 20px;font-size:15px}
+button:disabled{opacity:.5}
+#clear{background:#35445a;color:white;padding:10px 15px;margin:8px 0}
+</style>
+</head>
+<body>
+<header>
+<h2>LearnMind AI</h2>
+<p>তোমার AI সহকারী</p>
+</header>
+
+<main>
+<button id="clear" type="button">নতুন চ্যাট</button>
+<div id="chat">
+<div class="msg ai">আসসালামু আলাইকুম! আমি LearnMind AI। আমাকে যেকোনো প্রশ্ন করতে পারো।</div>
+</div>
+<div id="status">অনলাইনে সংযোগের জন্য প্রস্তুত</div>
+<form id="form">
+<textarea id="message" placeholder="এখানে প্রশ্ন লিখো..." required></textarea>
+<button id="send" type="submit">পাঠাও</button>
+</form>
+</main>
+
+<script>
+const chat = document.getElementById("chat");
+const form = document.getElementById("form");
+const input = document.getElementById("message");
+const send = document.getElementById("send");
+const statusBox = document.getElementById("status");
+
+const userId = "learnmind-user";
+
+function addMessage(text, type) {
+  const div = document.createElement("div");
+  div.className = "msg " + type;
+  div.textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+form.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const message = input.value.trim();
+  if (!message) return;
+
+  addMessage(message, "user");
+  input.value = "";
+  send.disabled = true;
+  statusBox.textContent = "LearnMind AI উত্তর তৈরি করছে...";
+
+  try {
+    const response = await fetch("/chat", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({
+        user_id: userId,
+        message: message
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "AI উত্তর দিতে পারেনি");
+    }
+
+    addMessage(data.answer || "কোনো উত্তর পাওয়া যায়নি।", "ai");
+    statusBox.textContent = "উত্তর পাওয়া গেছে";
+  } catch (error) {
+    addMessage("দুঃখিত! সমস্যা হয়েছে: " + error.message, "ai");
+    statusBox.textContent = "সংযোগে সমস্যা হয়েছে";
+  } finally {
+    send.disabled = false;
+    input.focus();
+  }
+});
+
+document.getElementById("clear").addEventListener("click", function() {
+  chat.innerHTML = "";
+  addMessage("নতুন চ্যাট শুরু হয়েছে। কী জানতে চাও?", "ai");
+});
+</script>
+</body>
+</html>
