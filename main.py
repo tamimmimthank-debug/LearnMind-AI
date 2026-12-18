@@ -1,16 +1,20 @@
 
 import os
 import httpx
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 
 from memory import initialize_memory, save_memory, get_memories
 from learning import initialize_learning, save_feedback
-from evaluation import initialize_evaluation, save_evaluation
+from evaluation import initialize_evaluation
 
 load_dotenv()
+
+BASE_DIR = Path(__file__).resolve().parent
 
 app = FastAPI(
     title="LearnMind AI",
@@ -39,11 +43,7 @@ class FeedbackRequest(BaseModel):
 
 @app.get("/")
 def home():
-    return {
-        "app": "LearnMind AI",
-        "status": "online",
-        "version": "1.0.0"
-    }
+    return FileResponse(BASE_DIR / "static" / "index.html")
 
 @app.get("/health")
 def health():
@@ -58,7 +58,6 @@ async def chat(request: ChatRequest):
         )
 
     memories = get_memories(request.user_id, limit=5)
-
     memory_text = "\n".join(
         item["content"] for item in memories
     )
@@ -69,8 +68,7 @@ async def chat(request: ChatRequest):
             "content": (
                 "You are LearnMind AI. "
                 "Be helpful, accurate and honest. "
-                "Use relevant saved memories."
-                "\n" + memory_text
+                "Use relevant saved memories.\n" + memory_text
             )
         },
         {
