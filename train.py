@@ -5,70 +5,83 @@ import torch.optim as optim
 
 from model import LearnMindAI
 from tokenizer import LearnMindTokenizer
+from dataset import LearnMindDataset
+from checkpoint import LearnMindCheckpoint
 
-# Training data
-training_data = [
-    ("হ্যালো", "হ্যালো! আমি LearnMind AI।"),
-    ("তোমার নাম কি", "আমার নাম LearnMind AI।"),
-    ("তুমি কি করতে পারো", "আমি প্রশ্নের উত্তর দিতে শিখছি।"),
-    ("What is your name", "My name is LearnMind AI."),
-    ("Hello", "Hello! I am LearnMind AI.")
-]
+def train():
+    dataset = LearnMindDataset()
+    tokenizer = LearnMindTokenizer()
 
-# Create tokenizer
-tokenizer = LearnMindTokenizer()
+    examples = dataset.get_all()
 
-all_texts = []
-for question, answer in training_data:
-    all_texts.extend([question, answer])
+    if not examples:
+        print("No training data found.")
+        return
 
-tokenizer.train(all_texts)
+    texts = []
+    for item in examples:
+        texts.append(item["question"])
+        texts.append(item["answer"])
 
-# Prepare training sequences
-sequences = []
+    tokenizer.train(texts)
+    tokenizer.save()
 
-for question, answer in training_data:
-    ids = tokenizer.encode(question + " " + answer)
-    if len(ids) >= 2:
-        sequences.append(ids)
+    vocab_size = len(tokenizer.vocab)
 
-vocab_size = len(tokenizer.vocab)
+    model = LearnMindAI(vocab_size=vocab_size)
 
-model = LearnMindAI(vocab_size=vocab_size)
+    optimizer = optim.Adam(model.parameters(), lr=0.001)
+    criterion = nn.CrossEntropyLoss()
 
-optimizer = optim.Adam(model.parameters(), lr=0.003)
-criterion = nn.CrossEntropyLoss()
+    checkpoint = LearnMindCheckpoint()
 
-# Train model
-for epoch in range(100):
-    total_loss = 0
+    start_epoch = checkpoint.load(model, optimizer)
 
-    for sequence in sequences:
-        inputs = torch.tensor([sequence[:-1]])
-        targets = torch.tensor([sequence[1:]])
+    model.train()
 
-        optimizer.zero_grad()
+    for epoch in range(start_epoch, 100):
+        total_loss = 0
 
-        outputs = model(inputs)
+        for item in examples:
+            sequence = tokenizer.encode(
+                item["question"] + " " + item["answer"]
+            )
 
-        loss = criterion(
-            outputs.reshape(-1, vocab_size),
-            targets.reshape(-1)
-        )
+            if len(sequence) < 2:
+                continue
 
-        loss.backward()
-        optimizer.step()
+            inputs = torch.tensor([sequence[:-1]])
+            targets = torch.tensor([sequence[1:]])
 
-        total_loss += loss.item()
+            optimizer.zero_grad()
 
-    if (epoch + 1) % 10 == 0:
-        print(
-            f"Epoch {epoch + 1}/100 | "
-            f"Loss: {total_loss:.4f}"
-        )
+            outputs = model(inputs)
 
-# Save model and tokenizer
-torch.save(model.state_dict(), "learnmind_model.pth")
-tokenizer.save("tokenizer.json")
+            loss = criterion(
+                outputs.reshape(-1, vocab_size),
+                targets.reshape(-1)
+            )
 
-print("LearnMind AI Training Complete!")
+            loss.backward()
+            optimizer.step()
+
+            total_loss += loss.item()
+
+        if (epoch + 1) % 10 == 0:
+            print(
+                f"Epoch {epoch + 1}: "
+                f"Loss {total_loss:.4f}"
+            )
+
+            checkpoint.save(
+                model,
+                optimizer,
+                epoch + 1
+            )
+
+    torch.save(model.state_dict(), "learnmind_model.pth")
+
+    print("LearnMind training completed!")
+
+if __name__ == "__main__":
+    train()
