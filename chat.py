@@ -1,5 +1,6 @@
 
 import torch
+from pathlib import Path
 
 from model import LearnMindAI
 from tokenizer import LearnMindTokenizer
@@ -8,7 +9,6 @@ from feedback import LearnMindFeedback
 
 
 class LearnMindChat:
-
     def __init__(self):
         self.tokenizer = LearnMindTokenizer()
         self.memory = LearnMindMemory()
@@ -38,30 +38,35 @@ class LearnMindChat:
 
     def ask(self, question):
         if not self.ready:
-            return "LearnMind AI এখনো প্রশিক্ষিত হয়নি।"
+            return "আমার মডেল এখনো প্রশিক্ষিত হয়নি।"
 
         tokens = self.tokenizer.encode(question)
 
         if not tokens:
-            return "একটি প্রশ্ন লিখুন।"
+            return "দয়া করে একটি প্রশ্ন লিখুন।"
 
-        input_ids = torch.tensor([tokens])
+        generated = tokens[:]
 
         with torch.no_grad():
-            output = self.model(input_ids)
+            for _ in range(40):
+                inputs = torch.tensor([generated])
+                outputs = self.model(inputs)
 
-        predicted_ids = output.argmax(dim=-1)[0].tolist()
-        answer = self.tokenizer.decode(predicted_ids)
+                next_token = outputs[0, -1].argmax().item()
+
+                if next_token == self.tokenizer.vocab["[END]"]:
+                    break
+
+                generated.append(next_token)
+
+        answer_tokens = generated[len(tokens):]
+        answer = self.tokenizer.decode(answer_tokens)
+
+        if not answer.strip():
+            answer = "আমি এখনো এই প্রশ্নের উত্তর শিখিনি।"
 
         self.memory.add(question, answer)
-
         return answer
 
     def add_feedback(self, question, answer, correction):
         self.feedback.add(question, answer, correction)
-        return "Feedback saved successfully!"
-
-
-if __name__ == "__main__":
-    ai = LearnMindChat()
-    print("LearnMind AI Chat System Ready!")
