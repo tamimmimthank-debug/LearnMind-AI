@@ -3,18 +3,16 @@ import json
 from pathlib import Path
 
 class LearnMindDataset:
+
     def __init__(self, filename="data.json"):
         self.filename = Path(filename)
         self.data = []
         self.load()
 
     def load(self):
-        if not self.filename.exists():
-            self.data = []
-            return
-
-        with open(self.filename, "r", encoding="utf-8") as file:
-            self.data = json.load(file)
+        if self.filename.exists():
+            with open(self.filename, "r", encoding="utf-8") as file:
+                self.data = json.load(file)
 
     def add(self, question, answer):
         self.data.append({
@@ -41,6 +39,5 @@ class LearnMindDataset:
 
 if __name__ == "__main__":
     dataset = LearnMindDataset()
-
     print("LearnMind Dataset Ready!")
-    print("Total training examples:", dataset.count())
+    print("Total examples:", dataset.count())
