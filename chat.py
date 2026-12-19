@@ -3,12 +3,16 @@ import torch
 
 from model import LearnMindAI
 from tokenizer import LearnMindTokenizer
+from memory import LearnMindMemory
+from feedback import LearnMindFeedback
 
 
 class LearnMindChat:
 
     def __init__(self):
         self.tokenizer = LearnMindTokenizer()
+        self.memory = LearnMindMemory()
+        self.feedback = LearnMindFeedback()
         self.model = None
         self.ready = False
 
@@ -29,14 +33,12 @@ class LearnMindChat:
             self.model.eval()
             self.ready = True
 
-            print("LearnMind AI Model Loaded!")
-
         except (FileNotFoundError, RuntimeError, ValueError):
             print("LearnMind model is not trained yet.")
 
     def ask(self, question):
         if not self.ready:
-            return "আমার AI মডেল এখনো প্রশিক্ষিত হয়নি।"
+            return "LearnMind AI এখনো প্রশিক্ষিত হয়নি।"
 
         tokens = self.tokenizer.encode(question)
 
@@ -49,17 +51,17 @@ class LearnMindChat:
             output = self.model(input_ids)
 
         predicted_ids = output.argmax(dim=-1)[0].tolist()
+        answer = self.tokenizer.decode(predicted_ids)
 
-        return self.tokenizer.decode(predicted_ids)
+        self.memory.add(question, answer)
+
+        return answer
+
+    def add_feedback(self, question, answer, correction):
+        self.feedback.add(question, answer, correction)
+        return "Feedback saved successfully!"
 
 
 if __name__ == "__main__":
     ai = LearnMindChat()
-
-    while True:
-        question = input("You: ")
-
-        if question.lower() in ["exit", "quit"]:
-            break
-
-        print("LearnMind:", ai.ask(question))
+    print("LearnMind AI Chat System Ready!")
