@@ -19,9 +19,11 @@ class LearnMindTokenizer:
         for text in texts:
             for token in re.findall(r"\w+|[^\w\s]", text.lower()):
                 if token not in self.vocab:
-                    index = len(self.vocab)
-                    self.vocab[token] = index
-                    self.reverse_vocab[index] = token
+                    self.vocab[token] = len(self.vocab)
+
+        self.reverse_vocab = {
+            value: key for key, value in self.vocab.items()
+        }
 
     def encode(self, text):
         tokens = re.findall(r"\w+|[^\w\s]", text.lower())
@@ -32,10 +34,13 @@ class LearnMindTokenizer:
 
     def decode(self, token_ids):
         tokens = [
-            self.reverse_vocab.get(i, "[UNK]")
+            self.reverse_vocab.get(int(i), "[UNK]")
             for i in token_ids
         ]
-        return " ".join(tokens)
+        return " ".join(
+            token for token in tokens
+            if token not in ["[PAD]", "[START]", "[END]"]
+        )
 
     def save(self, filename="tokenizer.json"):
         Path(filename).write_text(
@@ -48,16 +53,11 @@ class LearnMindTokenizer:
             Path(filename).read_text(encoding="utf-8")
         )
         self.reverse_vocab = {
-            value: key for key, value in self.vocab.items()
+            int(value): key
+            for key, value in self.vocab.items()
         }
-
 
 if __name__ == "__main__":
     tokenizer = LearnMindTokenizer()
-    tokenizer.train([
-        "আমি LearnMind AI তৈরি করছি",
-        "I am building my own AI"
-    ])
-
+    tokenizer.train(["আমি LearnMind AI তৈরি করছি"])
     print("LearnMind Tokenizer Ready!")
-    print(tokenizer.encode("আমি নিজের AI তৈরি করছি"))
