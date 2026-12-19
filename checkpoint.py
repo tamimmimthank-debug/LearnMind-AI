@@ -6,10 +6,10 @@ class LearnMindCheckpoint:
 
     def __init__(self, folder="checkpoints"):
         self.folder = Path(folder)
-        self.folder.mkdir(exist_ok=True)
+        self.folder.mkdir(parents=True, exist_ok=True)
 
-    def save(self, model, optimizer, epoch, filename="latest.pth"):
-        path = self.folder / filename
+    def save(self, model, optimizer, epoch):
+        path = self.folder / "latest.pth"
 
         torch.save({
             "model_state": model.state_dict(),
@@ -17,13 +17,12 @@ class LearnMindCheckpoint:
             "epoch": epoch
         }, path)
 
-        print("Checkpoint saved:", path)
+        print("Training checkpoint saved.")
 
-    def load(self, model, optimizer, filename="latest.pth"):
-        path = self.folder / filename
+    def load(self, model, optimizer):
+        path = self.folder / "latest.pth"
 
         if not path.exists():
-            print("No checkpoint found.")
             return 0
 
         checkpoint = torch.load(path, map_location="cpu")
@@ -31,10 +30,6 @@ class LearnMindCheckpoint:
         model.load_state_dict(checkpoint["model_state"])
         optimizer.load_state_dict(checkpoint["optimizer_state"])
 
-        print("Checkpoint loaded.")
+        print("Training checkpoint loaded.")
 
         return checkpoint["epoch"]
-
-
-if __name__ == "__main__":
-    print("LearnMind Checkpoint System Ready!")
