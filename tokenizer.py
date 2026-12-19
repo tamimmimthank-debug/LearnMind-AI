@@ -1,4 +1,3 @@
-
 import re
 import json
 from pathlib import Path
@@ -9,7 +8,8 @@ class LearnMindTokenizer:
             "[PAD]": 0,
             "[UNK]": 1,
             "[START]": 2,
-            "[END]": 3
+            "[END]": 3,
+            "[SEP]": 4
         }
         self.reverse_vocab = {
             value: key for key, value in self.vocab.items()
@@ -20,7 +20,6 @@ class LearnMindTokenizer:
             for token in re.findall(r"\w+|[^\w\s]", text.lower()):
                 if token not in self.vocab:
                     self.vocab[token] = len(self.vocab)
-
         self.reverse_vocab = {
             value: key for key, value in self.vocab.items()
         }
@@ -39,7 +38,7 @@ class LearnMindTokenizer:
         ]
         return " ".join(
             token for token in tokens
-            if token not in ["[PAD]", "[START]", "[END]"]
+            if token not in ["[PAD]", "[START]", "[END]", "[SEP]"]
         )
 
     def save(self, filename="tokenizer.json"):
@@ -53,8 +52,7 @@ class LearnMindTokenizer:
             Path(filename).read_text(encoding="utf-8")
         )
         self.reverse_vocab = {
-            int(value): key
-            for key, value in self.vocab.items()
+            int(value): key for key, value in self.vocab.items()
         }
 
 if __name__ == "__main__":
