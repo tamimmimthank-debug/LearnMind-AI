@@ -29,19 +29,19 @@ class LearnMindChat:
             self.model.eval()
             self.ready = True
 
-            print("LearnMind AI Ready!")
+            print("LearnMind AI Model Loaded!")
 
         except (FileNotFoundError, RuntimeError, ValueError):
-            print("Model not trained yet.")
+            print("LearnMind model is not trained yet.")
 
     def ask(self, question):
         if not self.ready:
-            return "আমার প্রশিক্ষণ এখনো সম্পূর্ণ হয়নি।"
+            return "আমার AI মডেল এখনো প্রশিক্ষিত হয়নি।"
 
         tokens = self.tokenizer.encode(question)
 
         if not tokens:
-            return "দয়া করে একটি প্রশ্ন লিখুন।"
+            return "একটি প্রশ্ন লিখুন।"
 
         input_ids = torch.tensor([tokens])
 
