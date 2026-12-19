@@ -6,7 +6,6 @@ from pathlib import Path
 
 
 class LearnMindTokenizer:
-
     def __init__(self):
         self.vocab = {
             "[PAD]": 0,
@@ -37,7 +36,6 @@ class LearnMindTokenizer:
             for token in self.split_tokens(text):
                 if token not in self.vocab:
                     self.vocab[token] = len(self.vocab)
-
         self.update_reverse_vocab()
 
     def update_reverse_vocab(self):
@@ -54,32 +52,22 @@ class LearnMindTokenizer:
 
     def decode(self, token_ids):
         tokens = []
-
         for token_id in token_ids:
             token = self.reverse_vocab.get(int(token_id), "[UNK]")
-
             if token in ("[PAD]", "[START]", "[END]", "[SEP]"):
                 continue
-
             tokens.append(token)
 
         result = ""
-
         for token in tokens:
-            if re.fullmatch(r"[\u0980-\u09FF]+", token):
-                result += token
-            elif re.fullmatch(r"[a-zA-Z0-9]+", token):
-                if result and not result.endswith(" "):
-                    result += " "
-                result += token
-            elif re.fullmatch(r"[^\w\s]", token):
-                result += token
+            if re.fullmatch(r"[^\w\s]", token):
+                result = result.rstrip() + token
             else:
                 if result and not result.endswith(" "):
                     result += " "
                 result += token
 
-        return self.clean_text(result)
+        return result.strip()
 
     def save(self, filename="tokenizer.json"):
         Path(filename).write_text(
