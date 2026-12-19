@@ -1,6 +1,5 @@
 
 fastapi
 uvicorn[standard]
-httpx
-python-dotenv
 pydantic
+torch==2.5.1
