@@ -7,8 +7,20 @@ from pathlib import Path
 from memory import LearnMindMemory
 from feedback import LearnMindFeedback
 
-
 BASE_DIR = Path(__file__).resolve().parent
+
+QUESTION_ALIASES = {
+    "বাংলাদেশ কত সালে স্বাধীন হয়েছে": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশ কত সালে স্বাধীন হয়": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশের স্বাধীনতার বছর কত": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশের স্বাধীনতা কত সালে": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশ কবে স্বাধীন হয়েছে": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশ কবে স্বাধীন হয়": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়েছিল": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়েছিল": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "বাংলাদেশ ১৯৭১": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+    "১৯৭১ সালে কোন দেশ স্বাধীন হয়েছিল": "বাংলাদেশের মুক্তিযুদ্ধ কত সালে হয়",
+}
 
 
 class LearnMindChat:
@@ -16,29 +28,17 @@ class LearnMindChat:
     def __init__(self):
         self.memory = LearnMindMemory()
         self.feedback = LearnMindFeedback()
-
         self.knowledge = {}
         self.ready = False
-
         self.load_knowledge()
         self.load_verified_knowledge()
-
-    # -------------------------
-    # Text Normalization
-    # -------------------------
 
     def normalize(self, text):
         text = unicodedata.normalize("NFC", str(text))
         text = text.casefold()
-
         text = re.sub(r"[^\w\s]", " ", text)
         text = re.sub(r"\s+", " ", text)
-
         return text.strip()
-
-    # -------------------------
-    # Load Training Knowledge
-    # -------------------------
 
     def load_knowledge(self):
         self.knowledge = {}
@@ -62,7 +62,6 @@ class LearnMindChat:
 
                     question = item.get("question", "")
                     answer = item.get("answer", "")
-
                     key = self.normalize(question)
 
                     if key and answer:
@@ -71,13 +70,15 @@ class LearnMindChat:
             except (json.JSONDecodeError, OSError) as error:
                 print("Knowledge loading error:", filename, error)
 
+        for alias, original_question in QUESTION_ALIASES.items():
+            original_key = self.normalize(original_question)
+            alias_key = self.normalize(alias)
+
+            if original_key in self.knowledge and alias_key:
+                self.knowledge[alias_key] = self.knowledge[original_key]
+
         self.ready = bool(self.knowledge)
-
         print("Training Knowledge Loaded:", len(self.knowledge))
-
-    # -------------------------
-    # Load Verified Knowledge
-    # -------------------------
 
     def load_verified_knowledge(self):
         try:
@@ -102,15 +103,10 @@ class LearnMindChat:
                             self.knowledge[alias_key] = answer
 
             self.ready = bool(self.knowledge)
-
             print("Verified Knowledge Loaded:", len(verified_items))
 
         except Exception as error:
             print("Verified knowledge error:", error)
-
-    # -------------------------
-    # Find Exact Answer
-    # -------------------------
 
     def find_answer(self, question):
         key = self.normalize(question)
@@ -124,10 +120,6 @@ class LearnMindChat:
             return saved_answer
 
         return None
-
-    # -------------------------
-    # Ask a Question
-    # -------------------------
 
     def ask(self, question):
         question = str(question).strip()
@@ -147,23 +139,10 @@ class LearnMindChat:
         )
 
         self.memory.add(question, answer)
-
         return answer
 
-    # -------------------------
-    # Save User Correction
-    # -------------------------
-
     def add_feedback(self, question, answer, correction):
-        return self.feedback.add(
-            question,
-            answer,
-            correction
-        )
-
-    # -------------------------
-    # Verify a Correction
-    # -------------------------
+        return self.feedback.add(question, answer, correction)
 
     def verify_feedback(
         self,
@@ -206,15 +185,8 @@ class LearnMindChat:
         if not saved:
             return False
 
-        self.feedback.verify(
-            index,
-            True,
-            source,
-            note
-        )
-
+        self.feedback.verify(index, True, source, note)
         self.load_verified_knowledge()
-
         return True
 
 
