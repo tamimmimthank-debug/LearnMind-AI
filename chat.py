@@ -2,14 +2,10 @@
 import json
 import re
 import unicodedata
-import torch
-
 from pathlib import Path
 
 from memory import LearnMindMemory
 from feedback import LearnMindFeedback
-from model import LearnMindAI
-from tokenizer import LearnMindTokenizer
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -22,15 +18,10 @@ class LearnMindChat:
         self.feedback = LearnMindFeedback()
 
         self.knowledge = {}
-
         self.ready = False
-        self.tokenizer = None
-        self.model = None
-        self.model_ready = False
 
         self.load_knowledge()
         self.load_verified_knowledge()
-        self.load_model()
 
     # -------------------------
     # Text Normalization
@@ -39,12 +30,14 @@ class LearnMindChat:
     def normalize(self, text):
         text = unicodedata.normalize("NFC", str(text))
         text = text.casefold()
+
         text = re.sub(r"[^\w\s]", " ", text)
         text = re.sub(r"\s+", " ", text)
+
         return text.strip()
 
     # -------------------------
-    # Main Knowledge Files
+    # Load Training Knowledge
     # -------------------------
 
     def load_knowledge(self):
@@ -73,148 +66,64 @@ class LearnMindChat:
                     key = self.normalize(question)
 
                     if key and answer:
-                        self.knowledge[key] = str(answer)
+                        self.knowledge[key] = str(answer).strip()
 
             except (json.JSONDecodeError, OSError) as error:
-                print(
-                    f"Knowledge loading error: {filename}",
-                    error
-                )
+                print("Knowledge loading error:", filename, error)
 
         self.ready = bool(self.knowledge)
 
-        print(
-            "LearnMind Knowledge Loaded:",
-            len(self.knowledge)
-        )
+        print("Training Knowledge Loaded:", len(self.knowledge))
 
     # -------------------------
-    # Verified Permanent Knowledge
+    # Load Verified Knowledge
     # -------------------------
 
     def load_verified_knowledge(self):
-        verified_items = self.memory.get_verified_knowledge()
-
-        for item in verified_items:
-            question = item.get("question", "")
-            answer = item.get("answer", "")
-
-            if not question or not answer:
-                continue
-
-            self.knowledge[self.normalize(question)] = answer
-
-            for alias in item.get("aliases", []):
-                alias_key = self.normalize(alias)
-
-                if alias_key:
-                    self.knowledge[alias_key] = answer
-
-        print(
-            "Verified Knowledge Loaded:",
-            len(verified_items)
-        )
-
-    # -------------------------
-    # AI Model Loading
-    # -------------------------
-
-    def load_model(self):
-        tokenizer_path = BASE_DIR / "tokenizer.json"
-        model_path = BASE_DIR / "learnmind_model.pth"
-
         try:
-            if not tokenizer_path.exists() or not model_path.exists():
-                print("LearnMind trained model files missing.")
-                return
+            verified_items = self.memory.get_verified_knowledge()
 
-            self.tokenizer = LearnMindTokenizer()
-            self.tokenizer.load(str(tokenizer_path))
+            for item in verified_items:
+                question = item.get("question", "")
+                answer = item.get("answer", "")
 
-            self.model = LearnMindAI(
-                vocab_size=len(self.tokenizer.vocab)
-            )
+                if not question or not answer:
+                    continue
 
-            state_dict = torch.load(
-                model_path,
-                map_location="cpu",
-                weights_only=True
-            )
+                self.knowledge[self.normalize(question)] = answer
 
-            self.model.load_state_dict(state_dict)
-            self.model.eval()
+                aliases = item.get("aliases", [])
 
-            self.model_ready = True
+                if isinstance(aliases, list):
+                    for alias in aliases:
+                        alias_key = self.normalize(alias)
 
-            print("LearnMind LSTM Model Loaded Successfully!")
+                        if alias_key:
+                            self.knowledge[alias_key] = answer
+
+            self.ready = bool(self.knowledge)
+
+            print("Verified Knowledge Loaded:", len(verified_items))
 
         except Exception as error:
-            self.model = None
-            self.tokenizer = None
-            self.model_ready = False
-
-            print("LearnMind Model Loading Error:", error)
+            print("Verified knowledge error:", error)
 
     # -------------------------
-    # AI Answer Generation
+    # Find Exact Answer
     # -------------------------
 
-    def generate_answer(self, question):
-        if not self.model_ready:
-            return None
+    def find_answer(self, question):
+        key = self.normalize(question)
 
-        try:
-            input_tokens = self.tokenizer.encode(question)
+        if key in self.knowledge:
+            return self.knowledge[key]
 
-            input_tokens.append(
-                self.tokenizer.vocab["[SEP]"]
-            )
+        saved_answer = self.memory.find_knowledge(question)
 
-            input_ids = torch.tensor(
-                [input_tokens],
-                dtype=torch.long
-            )
+        if saved_answer:
+            return saved_answer
 
-            generated_tokens = []
-
-            with torch.no_grad():
-                for _ in range(100):
-                    outputs = self.model(input_ids)
-
-                    next_token = int(
-                        torch.argmax(
-                            outputs[0, -1, :]
-                        ).item()
-                    )
-
-                    if next_token in (
-                        self.tokenizer.vocab["[END]"],
-                        self.tokenizer.vocab["[SEP]"],
-                        self.tokenizer.vocab["[PAD]"]
-                    ):
-                        break
-
-                    generated_tokens.append(next_token)
-
-                    next_tensor = torch.tensor(
-                        [[next_token]],
-                        dtype=torch.long
-                    )
-
-                    input_ids = torch.cat(
-                        [input_ids, next_tensor],
-                        dim=1
-                    )
-
-            answer = self.tokenizer.decode(generated_tokens)
-
-            answer = answer.strip()
-
-            return answer if answer else None
-
-        except Exception as error:
-            print("Answer generation error:", error)
-            return None
+        return None
 
     # -------------------------
     # Ask a Question
@@ -224,32 +133,18 @@ class LearnMindChat:
         question = str(question).strip()
 
         if not question:
-            return "দয়া করে একটি প্রশ্ন লিখুন।"
+            return "দয়া করে একটি প্রশ্ন লিখুন।"
 
-        key = self.normalize(question)
+        answer = self.find_answer(question)
 
-        # First priority: existing knowledge
-        if key in self.knowledge:
-            answer = self.knowledge[key]
+        if answer:
+            self.memory.add(question, answer)
+            return answer
 
-        else:
-            # Second priority: verified permanent knowledge
-            saved_answer = self.memory.find_knowledge(question)
-
-            if saved_answer:
-                answer = saved_answer
-
-            else:
-                # Third priority: trained local model
-                generated_answer = self.generate_answer(question)
-
-                if generated_answer:
-                    answer = generated_answer
-                else:
-                    answer = (
-                        "দুঃখিত, এই প্রশ্নের নির্ভরযোগ্য উত্তর "
-                        "এখনো আমার জানা নেই।"
-                    )
+        answer = (
+            "দুঃখিত, এই প্রশ্নের নির্ভরযোগ্য উত্তর "
+            "এখনো আমার জানা নেই। আমি ভুল তথ্য দিতে চাই না।"
+        )
 
         self.memory.add(question, answer)
 
@@ -281,12 +176,12 @@ class LearnMindChat:
         if not isinstance(index, int):
             return False
 
-        pending = self.feedback.get_all()
+        records = self.feedback.get_all()
 
-        if index < 0 or index >= len(pending):
+        if index < 0 or index >= len(records):
             return False
 
-        record = pending[index]
+        record = records[index]
 
         if is_correct is not True:
             return self.feedback.verify(
@@ -296,18 +191,7 @@ class LearnMindChat:
                 note
             )
 
-        # A verified correction needs a reliable source.
         if not source or not str(source).strip():
-            return False
-
-        success = self.feedback.verify(
-            index,
-            True,
-            source,
-            note
-        )
-
-        if not success:
             return False
 
         saved = self.memory.add_knowledge(
@@ -319,15 +203,31 @@ class LearnMindChat:
             verification_note=note
         )
 
-        if saved:
-            self.load_verified_knowledge()
+        if not saved:
+            return False
 
-        return saved
+        self.feedback.verify(
+            index,
+            True,
+            source,
+            note
+        )
+
+        self.load_verified_knowledge()
+
+        return True
 
 
 if __name__ == "__main__":
-    chat = LearnMindChat()
+    ai = LearnMindChat()
 
-    print("LearnMind Chat System Ready!")
-    print("Knowledge entries:", len(chat.knowledge))
-    print("Model ready:", chat.model_ready)
+    print("LearnMind AI Ready!")
+    print("Knowledge:", len(ai.knowledge))
+
+    while True:
+        question = input("You: ")
+
+        if question.lower() == "exit":
+            break
+
+        print("LearnMind:", ai.ask(question))
