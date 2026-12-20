@@ -1,4 +1,3 @@
-
 import json
 import random
 import torch
@@ -88,13 +87,8 @@ def train():
         trained_examples = 0
 
         for item in examples:
-            question_tokens = tokenizer.encode(
-                item["question"]
-            )
-
-            answer_tokens = tokenizer.encode(
-                item["answer"]
-            )
+            question_tokens = tokenizer.encode(item["question"])
+            answer_tokens = tokenizer.encode(item["answer"])
 
             if not question_tokens or not answer_tokens:
                 continue
@@ -126,14 +120,12 @@ def train():
             )
 
             answer_start = len(question_tokens)
-
             answer_losses = losses[answer_start:]
 
             if answer_losses.numel() == 0:
                 continue
 
             loss = answer_losses.mean()
-
             loss.backward()
 
             torch.nn.utils.clip_grad_norm_(
@@ -147,9 +139,7 @@ def train():
             trained_examples += 1
 
         if (epoch + 1) % 10 == 0:
-            average_loss = total_loss / max(
-                trained_examples, 1
-            )
+            average_loss = total_loss / max(trained_examples, 1)
 
             print(
                 f"Epoch {epoch + 1}/{EPOCHS} "
