@@ -1,7 +1,7 @@
-
 import json
 import re
 import unicodedata
+from difflib import SequenceMatcher
 from pathlib import Path
 
 from memory import LearnMindMemory
@@ -30,6 +30,7 @@ class LearnMindChat:
         self.feedback = LearnMindFeedback()
         self.knowledge = {}
         self.ready = False
+
         self.load_knowledge()
         self.load_verified_knowledge()
 
@@ -119,6 +120,23 @@ class LearnMindChat:
         if saved_answer:
             return saved_answer
 
+        best_score = 0
+        best_answer = None
+
+        for saved_question, answer in self.knowledge.items():
+            score = SequenceMatcher(
+                None,
+                key,
+                saved_question
+            ).ratio()
+
+            if score > best_score:
+                best_score = score
+                best_answer = answer
+
+        if best_score >= 0.88:
+            return best_answer
+
         return None
 
     def ask(self, question):
@@ -203,3 +221,4 @@ if __name__ == "__main__":
             break
 
         print("LearnMind:", ai.ask(question))
+
