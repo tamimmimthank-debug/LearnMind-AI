@@ -5,49 +5,180 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>LearnMind AI</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:#fff;font-family:Arial,sans-serif}
-header{padding:18px;background:#182438;text-align:center;border-bottom:1px solid #344258}
-header h2{margin:0;color:#65d6b2}
-header p{margin:7px 0 0;color:#aab7c8;font-size:13px}
-main{max-width:750px;margin:auto;padding:16px}
-#chat{height:60vh;min-height:300px;overflow-y:auto;padding:10px}
-.msg{padding:13px 15px;margin:12px 0;border-radius:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
-.user{background:#285b70;margin-left:35px}
-.ai{background:#26354a;margin-right:35px}
-#status{color:#aab7c8;text-align:center;font-size:13px;padding:8px}
-form{display:flex;gap:8px;position:sticky;bottom:0;background:#101827;padding:12px 0}
-textarea{flex:1;resize:vertical;min-height:50px;max-height:120px;padding:14px;border-radius:12px;border:1px solid #52647a;background:#1d2a3d;color:white;font-size:16px}
-button{border:0;border-radius:12px;background:#48c6a2;color:#10221d;font-weight:bold;padding:12px 18px;font-size:14px;cursor:pointer}
-button:disabled{opacity:.5;cursor:not-allowed}
-#clear{background:#35445a;color:white;margin:8px 0}
-.feedback{margin:8px 0 15px 15px;padding:12px;background:#1d2a3d;border:1px solid #52647a;border-radius:12px}
-.feedback textarea{width:100%;margin:8px 0}
-.feedback button{margin-top:5px}
-.small{font-size:12px;color:#aab7c8}
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101827;
+  color: #fff;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  padding: 18px;
+  background: #182438;
+  text-align: center;
+  border-bottom: 1px solid #344258;
+}
+
+header h2 {
+  margin: 0;
+  color: #65d6b2;
+}
+
+header p {
+  margin: 7px 0 0;
+  color: #aab7c8;
+  font-size: 13px;
+}
+
+main {
+  max-width: 750px;
+  margin: auto;
+  padding: 16px;
+}
+
+#chat {
+  height: 60vh;
+  min-height: 300px;
+  overflow-y: auto;
+  padding: 10px;
+}
+
+.msg {
+  padding: 13px 15px;
+  margin: 12px 0;
+  border-radius: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user {
+  background: #285b70;
+  margin-left: 35px;
+}
+
+.ai {
+  background: #26354a;
+  margin-right: 35px;
+}
+
+#status {
+  color: #aab7c8;
+  text-align: center;
+  font-size: 13px;
+  padding: 8px;
+}
+
+form {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  background: #101827;
+  padding: 12px 0;
+}
+
+textarea {
+  flex: 1;
+  resize: vertical;
+  min-height: 50px;
+  max-height: 120px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid #52647a;
+  background: #1d2a3d;
+  color: white;
+  font-size: 16px;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  background: #48c6a2;
+  color: #10221d;
+  font-weight: bold;
+  padding: 12px 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+#clear {
+  background: #35445a;
+  color: white;
+  margin: 8px 0;
+}
+
+.feedback {
+  margin: 8px 0 15px 15px;
+  padding: 12px;
+  background: #1d2a3d;
+  border: 1px solid #52647a;
+  border-radius: 12px;
+}
+
+.feedback textarea {
+  width: 100%;
+  margin: 8px 0;
+  resize: vertical;
+}
+
+.feedback button {
+  margin-top: 5px;
+}
+
+.small {
+  font-size: 12px;
+  color: #aab7c8;
+  margin-top: 8px;
+}
 </style>
 </head>
+
 <body>
+
 <header>
-<h2>LearnMind AI</h2>
-<p>তোমার AI সহকারী ও শেখার সঙ্গী</p>
+  <h2>LearnMind AI</h2>
+  <p>তোমার AI সহকারী ও শেখার সঙ্গী</p>
 </header>
 
 <main>
+
 <button id="clear" type="button">নতুন চ্যাট</button>
 
 <div id="chat">
-<div class="msg ai">আসসালামু আলাইকুম! আমি LearnMind AI। আমাকে যেকোনো প্রশ্ন করতে পারো।</div>
+  <div class="msg ai">
+    আসসালামু আলাইকুম! আমি LearnMind AI। আমাকে যেকোনো প্রশ্ন করতে পারো।
+  </div>
 </div>
 
 <div id="status">অনলাইনে সংযোগের জন্য প্রস্তুত</div>
 
 <form id="form">
-<textarea id="message" placeholder="এখানে প্রশ্ন লিখো..." required></textarea>
-<button id="send" type="submit">পাঠাও</button>
+  <textarea
+    id="message"
+    placeholder="এখানে প্রশ্ন লিখো..."
+    required
+  ></textarea>
+
+  <button id="send" type="submit">পাঠাও</button>
 </form>
-<p class="small">ভুল উত্তর পেলে সংশোধন জমা দিতে পারো। যাচাই না হওয়া পর্যন্ত তা স্থায়ী জ্ঞান হবে না।</p>
+
+<p class="small">
+কোনো উত্তর ভুল মনে হলে কথোপকথনে জানাও।
+তখন সংশোধনের অপশন আসবে।
+</p>
+
 </main>
 
 <script>
@@ -58,45 +189,88 @@ const send = document.getElementById("send");
 const statusBox = document.getElementById("status");
 
 const savedId = localStorage.getItem("learnmind_user_id");
+
 const userId = savedId || (
   "user-" + crypto.randomUUID()
 );
+
 localStorage.setItem("learnmind_user_id", userId);
 
 let lastQuestion = "";
 let lastAnswer = "";
+let lastAnswerNode = null;
+let feedbackShownForLastAnswer = false;
 
+
+// নতুন মেসেজ দেখানো
 function addMessage(text, type) {
   const div = document.createElement("div");
+
   div.className = "msg " + type;
   div.textContent = text;
+
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
+
+  return div;
 }
 
-function showFeedback(question, answer) {
+
+// ব্যবহারকারী উত্তর ভুল বলেছে কি না শনাক্ত করা
+function isCorrectionRequest(message) {
+  const text = message.toLowerCase();
+
+  const patterns = [
+    /(তোমার|আপনার).{0,50}(উত্তর|কথা).{0,40}(ভুল|ঠিক নয়|সঠিক নয়)/i,
+    /(এই উত্তর|উত্তরটি|উত্তরটা|এটা|এটি).{0,30}(ভুল|ঠিক নয়|সঠিক নয়)/i,
+    /(ভুল হয়েছে|ভুল বলেছ|ভুল বলেছো|উত্তর ভুল|এটা ভুল)/i,
+    /(তুমি ভুল বলেছ|তুমি ভুল উত্তর দিয়েছ|তোমার উত্তর ভুল)/i,
+    /(wrong answer|incorrect answer|your answer is wrong)/i
+  ];
+
+  return patterns.some(pattern => pattern.test(text));
+}
+
+
+// সংশোধনের ফর্ম তৈরি
+function showFeedback(question, answer, answerNode) {
+
+  if (!question || !answer || !answerNode) {
+    return;
+  }
+
   const box = document.createElement("div");
   box.className = "feedback";
 
   const title = document.createElement("strong");
   title.textContent = "উত্তরটি কি ভুল হয়েছে?";
+
   box.appendChild(title);
 
   const area = document.createElement("textarea");
+
   area.placeholder = "সঠিক উত্তরটি এখানে লিখো...";
   area.rows = 3;
+
   box.appendChild(area);
 
   const submit = document.createElement("button");
+
   submit.type = "button";
   submit.textContent = "সংশোধন জমা দাও";
+
   box.appendChild(submit);
 
   const info = document.createElement("div");
+
   info.className = "small";
+
   box.appendChild(info);
 
+
+  // সংশোধন জমা
   submit.addEventListener("click", async function() {
+
     const correction = area.value.trim();
 
     if (!correction) {
@@ -105,12 +279,17 @@ function showFeedback(question, answer) {
     }
 
     submit.disabled = true;
-    info.textContent = "জমা হচ্ছে...";
+    info.textContent = "সংশোধন জমা হচ্ছে...";
 
     try {
+
       const response = await fetch("/feedback", {
         method: "POST",
-        headers: {"Content-Type": "application/json"},
+
+        headers: {
+          "Content-Type": "application/json"
+        },
+
         body: JSON.stringify({
           user_id: userId,
           question: question,
@@ -122,73 +301,157 @@ function showFeedback(question, answer) {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.detail || "জমা দেওয়া যায়নি");
+        throw new Error(
+          data.detail || "সংশোধন জমা দেওয়া যায়নি"
+        );
       }
 
-      info.textContent = "সংশোধন জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।";
+      info.textContent =
+        "সংশোধন জমা হয়েছে। যাচাইয়ের অপেক্ষায় আছে।";
+
       area.disabled = true;
+
     } catch (error) {
+
       info.textContent = "সমস্যা: " + error.message;
+
       submit.disabled = false;
     }
+
   });
 
-  chat.appendChild(box);
+
+  // সংশ্লিষ্ট AI উত্তরের ঠিক নিচে ফর্ম দেখানো
+  answerNode.insertAdjacentElement("afterend", box);
+
   chat.scrollTop = chat.scrollHeight;
 }
 
+
+// প্রশ্ন পাঠানো
 form.addEventListener("submit", async function(event) {
+
   event.preventDefault();
 
   const message = input.value.trim();
-  if (!message) return;
 
+  if (!message) {
+    return;
+  }
+
+  // ব্যবহারকারীর মেসেজ দেখানো
   addMessage(message, "user");
+
+
+  // ব্যবহারকারী আগের উত্তর ভুল বললে সংশোধনের ফর্ম দেখানো
+  if (
+    isCorrectionRequest(message) &&
+    lastAnswerNode &&
+    !feedbackShownForLastAnswer
+  ) {
+
+    showFeedback(
+      lastQuestion,
+      lastAnswer,
+      lastAnswerNode
+    );
+
+    feedbackShownForLastAnswer = true;
+  }
+
+
   input.value = "";
+
   send.disabled = true;
-  statusBox.textContent = "LearnMind AI উত্তর তৈরি করছে...";
+
+  statusBox.textContent =
+    "LearnMind AI উত্তর তৈরি করছে...";
+
 
   try {
+
     const response = await fetch("/chat", {
+
       method: "POST",
-      headers: {"Content-Type": "application/json"},
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
       body: JSON.stringify({
         user_id: userId,
         message: message
       })
+
     });
+
 
     const data = await response.json();
 
     if (!response.ok) {
-      throw new Error(data.detail || "AI উত্তর দিতে পারেনি");
+      throw new Error(
+        data.detail || "AI উত্তর দিতে পারেনি"
+      );
     }
 
-    const answer = data.answer || "কোনো উত্তর পাওয়া যায়নি।";
 
-    addMessage(answer, "ai");
+    const answer =
+      data.answer || "কোনো উত্তর পাওয়া যায়নি।";
+
+
+    // AI-এর উত্তর দেখানো
+    lastAnswerNode = addMessage(answer, "ai");
 
     lastQuestion = message;
     lastAnswer = answer;
 
-    showFeedback(message, answer);
+    feedbackShownForLastAnswer = false;
+
     statusBox.textContent = "উত্তর পাওয়া গেছে";
 
+
   } catch (error) {
-    addMessage("দুঃখিত! সমস্যা হয়েছে: " + error.message, "ai");
-    statusBox.textContent = "সংযোগে সমস্যা হয়েছে";
+
+    addMessage(
+      "দুঃখিত! সমস্যা হয়েছে: " + error.message,
+      "ai"
+    );
+
+    statusBox.textContent =
+      "সংযোগে সমস্যা হয়েছে";
+
   } finally {
+
     send.disabled = false;
     input.focus();
+
   }
+
 });
 
-document.getElementById("clear").addEventListener("click", function() {
-  chat.innerHTML = "";
-  lastQuestion = "";
-  lastAnswer = "";
-  addMessage("নতুন চ্যাট শুরু হয়েছে। কী জানতে চাও?", "ai");
-});
+
+// নতুন চ্যাট
+document.getElementById("clear").addEventListener(
+  "click",
+  function() {
+
+    chat.innerHTML = "";
+
+    lastQuestion = "";
+    lastAnswer = "";
+    lastAnswerNode = null;
+
+    feedbackShownForLastAnswer = false;
+
+    addMessage(
+      "নতুন চ্যাট শুরু হয়েছে। কী জানতে চাও?",
+      "ai"
+    );
+
+  }
+);
+
 </script>
+
 </body>
 </html>
