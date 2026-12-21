@@ -9,123 +9,110 @@ BASE_DIR = Path(__file__).resolve().parent
 class LearnMindFeedback:
 
     def __init__(self, filename="feedback_data.json"):
-        self.filename = Path(filename)
-
-        if not self.filename.is_absolute():
-            self.filename = BASE_DIR / self.filename
-
-        self.data = []
-        self.load()
+        self.filename = BASE_DIR / filename
+        self.feedback = self.load()
 
     def load(self):
-        if not self.filename.exists():
-            self.data = []
-            return
-
         try:
-            with open(self.filename, "r", encoding="utf-8") as file:
-                saved_data = json.load(file)
+            if self.filename.exists():
+                with open(self.filename, "r", encoding="utf-8") as file:
+                    data = json.load(file)
+                    return data if isinstance(data, list) else []
+        except (json.JSONDecodeError, OSError):
+            pass
 
-            self.data = saved_data if isinstance(saved_data, list) else []
-
-        except (json.JSONDecodeError, OSError) as error:
-            print("Feedback loading error:", error)
-            self.data = []
+        return []
 
     def save(self):
         self.filename.parent.mkdir(parents=True, exist_ok=True)
-        temp_path = self.filename.with_name(
-            self.filename.name + ".tmp"
-        )
+        temp_path = self.filename.with_suffix(".json.tmp")
 
         with open(temp_path, "w", encoding="utf-8") as file:
             json.dump(
-                self.data,
+                self.feedback,
                 file,
                 ensure_ascii=False,
                 indent=2
             )
-            file.flush()
 
         temp_path.replace(self.filename)
 
-    def add(self, question, answer, correction):
-        question = str(question).strip()
-        answer = str(answer).strip()
-        correction = str(correction).strip()
-
-        if not question or not correction:
+    def add(self, question, answer, correction, user_id="anonymous"):
+        if not all([
+            question and question.strip(),
+            answer and answer.strip(),
+            correction and correction.strip()
+        ]):
             return False
 
         record = {
-            "question": question,
-            "original_answer": answer,
-            "correction": correction,
-            "status": "pending_verification",
-            "verification_source": None,
-            "verification_note": None,
-            "created_at": datetime.now(
-                timezone.utc
-            ).isoformat()
+            "id": len(self.feedback) + 1,
+            "user_id": str(user_id),
+            "question": question.strip(),
+            "original_answer": answer.strip(),
+            "correction": correction.strip(),
+            "status": "pending",
+            "source": None,
+            "verification_note": "",
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "verified_at": None
         }
 
-        self.data.append(record)
+        self.feedback.append(record)
         self.save()
 
-        return True
+        return record["id"]
 
     def verify(self, index, is_correct, source=None, note=None):
-        if not isinstance(index, int):
+        record = next(
+            (
+                item for item in self.feedback
+                if item.get("id") == index
+            ),
+            None
+        )
+
+        if record is None or record.get("status") != "pending":
             return False
 
-        if index < 0 or index >= len(self.data):
+        if is_correct and not (source and source.strip()):
             return False
 
-        record = self.data[index]
-
-        if is_correct is True:
-            record["status"] = "verified"
-        elif is_correct is False:
-            record["status"] = "rejected"
-        else:
-            return False
-
-        record["verification_source"] = source
-        record["verification_note"] = note
-        record["verified_at"] = datetime.now(
-            timezone.utc
-        ).isoformat()
+        record["status"] = (
+            "verified" if is_correct else "rejected"
+        )
+        record["source"] = source.strip() if source else None
+        record["verification_note"] = note or ""
+        record["verified_at"] = datetime.now(timezone.utc).isoformat()
 
         self.save()
         return True
 
     def get_all(self):
-        return self.data
+        return self.feedback
 
     def get_pending(self):
         return [
-            item for item in self.data
-            if item.get("status") == "pending_verification"
+            item for item in self.feedback
+            if item.get("status") == "pending"
         ]
 
     def get_verified(self):
         return [
-            item for item in self.data
+            item for item in self.feedback
             if item.get("status") == "verified"
         ]
 
     def get_rejected(self):
         return [
-            item for item in self.data
+            item for item in self.feedback
             if item.get("status") == "rejected"
         ]
 
-
-if __name__ == "__main__":
-    feedback = LearnMindFeedback()
-
-    print("LearnMind Feedback System Ready!")
-    print("Total feedback:", len(feedback.get_all()))
-    print("Pending:", len(feedback.get_pending()))
-    print("Verified:", len(feedback.get_verified()))
-    print("Rejected:", len(feedback.get_rejected()))
+    def statistics(self):
+        return {
+            "total": len(self.feedback),
+            "pending": len(self.get_pending()),
+            "verified": len(self.get_verified()),
+            "rejected": len(self.get_rejected())
+        }
