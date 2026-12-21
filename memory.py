@@ -5,7 +5,6 @@ import unicodedata
 from pathlib import Path
 from datetime import datetime, timezone
 
-
 BASE_DIR = Path(__file__).resolve().parent
 
 
@@ -16,110 +15,92 @@ class LearnMindMemory:
         filename="memory_data.json",
         knowledge_filename="knowledge_data.json"
     ):
-        self.filename = self._get_path(filename)
-        self.knowledge_filename = self._get_path(
-            knowledge_filename
+        self.filename = BASE_DIR / filename
+        self.knowledge_filename = BASE_DIR / knowledge_filename
+
+        self.data = self._read_json(self.filename, [])
+        self.knowledge = self._read_json(
+            self.knowledge_filename, []
         )
 
-        self.data = []
-        self.knowledge = []
-
-        self.load()
-        self.load_knowledge()
-
-    def _get_path(self, filename):
-        path = Path(filename)
-        if not path.is_absolute():
-            path = BASE_DIR / path
-        return path
-
-    def normalize(self, text):
-        text = unicodedata.normalize("NFC", str(text))
-        text = text.casefold()
-        text = re.sub(r"[^\w\s]", " ", text)
-        text = re.sub(r"\s+", " ", text)
-        return text.strip()
-
     def _read_json(self, path, default):
-        if not path.exists():
-            return default
-
         try:
-            with open(path, "r", encoding="utf-8") as file:
-                result = json.load(file)
-
-            return result
-
-        except (json.JSONDecodeError, OSError) as error:
-            print("Memory file reading error:", error)
-            return default
+            if path.exists():
+                with open(path, "r", encoding="utf-8") as file:
+                    return json.load(file)
+        except (json.JSONDecodeError, OSError):
+            pass
+        return default
 
     def _save_json(self, path, data):
         path.parent.mkdir(parents=True, exist_ok=True)
-
-        temp_path = path.with_name(path.name + ".tmp")
+        temp_path = path.with_suffix(path.suffix + ".tmp")
 
         with open(temp_path, "w", encoding="utf-8") as file:
-            json.dump(
-                data,
-                file,
-                ensure_ascii=False,
-                indent=2
-            )
-            file.flush()
+            json.dump(data, file, ensure_ascii=False, indent=2)
 
         temp_path.replace(path)
 
-    # -------------------------
-    # Conversation Memory
-    # -------------------------
+    @staticmethod
+    def normalize(text):
+        text = unicodedata.normalize("NFKC", str(text))
+        text = text.casefold()
+        text = re.sub(r"\s+", " ", text)
+        return text.strip()
 
     def load(self):
-        saved_data = self._read_json(self.filename, [])
-
-        if isinstance(saved_data, list):
-            self.data = saved_data
-        else:
-            self.data = []
-
-    def add(self, user_message, ai_response):
-        record = {
-            "user": str(user_message),
-            "assistant": str(ai_response),
-            "time": datetime.now(timezone.utc).isoformat()
-        }
-
-        self.data.append(record)
-        self.save()
+        self.data = self._read_json(self.filename, [])
+        return self.data
 
     def save(self):
         self._save_json(self.filename, self.data)
 
-    def get_history(self, limit=10):
-        if limit <= 0:
-            return []
-        return self.data[-limit:]
+    def add(self, user_message, ai_response, user_id="anonymous"):
+        if not user_message or not ai_response:
+            return False
 
-    def clear(self):
-        # Only conversation history is cleared.
-        # Permanent knowledge is NOT deleted.
-        self.data = []
+        record = {
+            "user_id": str(user_id),
+            "question": str(user_message),
+            "answer": str(ai_response),
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }
+
+        self.data.append(record)
+
+        # ইতিহাসের আকার সীমিত রাখা
+        self.data = self.data[-500:]
         self.save()
+        return True
 
-    # -------------------------
-    # Permanent Knowledge
-    # -------------------------
+    def get_history(self, limit=10, user_id=None):
+        history = self.data
+
+        if user_id is not None:
+            history = [
+                item for item in history
+                if item.get("user_id") == str(user_id)
+            ]
+
+        return history[-max(1, min(int(limit), 100)):]
+
+    def clear(self, user_id=None):
+        if user_id is None:
+            self.data = []
+        else:
+            self.data = [
+                item for item in self.data
+                if item.get("user_id") != str(user_id)
+            ]
+
+        self.save()
+        return True
 
     def load_knowledge(self):
-        saved_data = self._read_json(
-            self.knowledge_filename,
-            []
+        self.knowledge = self._read_json(
+            self.knowledge_filename, []
         )
-
-        if isinstance(saved_data, list):
-            self.knowledge = saved_data
-        else:
-            self.knowledge = []
+        return self.knowledge
 
     def save_knowledge(self):
         self._save_json(
@@ -136,97 +117,62 @@ class LearnMindMemory:
         verified=False,
         verification_note=None
     ):
-        # Unverified information is never saved
-        # as permanent verified knowledge.
         if verified is not True:
             return False
 
-        question = str(question).strip()
-        answer = str(answer).strip()
-
-        if not question or not answer:
+        if not question or not answer or not source:
             return False
 
-        if aliases is None:
-            aliases = []
+        normalized = self.normalize(question)
 
-        if not isinstance(aliases, list):
-            aliases = [aliases]
-
-        clean_aliases = []
-
-        for alias in aliases:
-            alias = str(alias).strip()
-            if alias and alias not in clean_aliases:
-                clean_aliases.append(alias)
-
-        record = {
-            "question": question,
-            "normalized_question": self.normalize(question),
-            "answer": answer,
-            "aliases": clean_aliases,
-            "source": source,
-            "verification_note": verification_note,
-            "verified": True,
-            "created_at": datetime.now(
-                timezone.utc
-            ).isoformat()
-        }
-
-        normalized_question = self.normalize(question)
-
-        # Update an existing matching fact.
-        for index, old_record in enumerate(self.knowledge):
-            old_question = self.normalize(
-                old_record.get("question", "")
-            )
-
-            if old_question == normalized_question:
-                self.knowledge[index] = record
+        for item in self.knowledge:
+            if self.normalize(item.get("question", "")) == normalized:
+                item.update({
+                    "answer": str(answer),
+                    "aliases": aliases or [],
+                    "source": str(source),
+                    "verified": True,
+                    "verification_note": verification_note or "",
+                    "updated_at": datetime.now(timezone.utc).isoformat()
+                })
                 self.save_knowledge()
                 return True
 
-        self.knowledge.append(record)
-        self.save_knowledge()
+        self.knowledge.append({
+            "question": str(question),
+            "answer": str(answer),
+            "aliases": aliases or [],
+            "source": str(source),
+            "verified": True,
+            "verification_note": verification_note or "",
+            "created_at": datetime.now(timezone.utc).isoformat()
+        })
 
+        self.save_knowledge()
         return True
 
     def get_verified_knowledge(self):
+        self.load_knowledge()
         return [
             item for item in self.knowledge
             if item.get("verified") is True
         ]
 
     def find_knowledge(self, question):
-        key = self.normalize(question)
+        target = self.normalize(question)
 
-        if not key:
+        if not target:
             return None
 
         for item in self.get_verified_knowledge():
+            candidates = [item.get("question", "")]
+            candidates.extend(item.get("aliases", []))
 
-            saved_question = self.normalize(
-                item.get("question", "")
-            )
-
-            if key == saved_question:
-                return item.get("answer")
-
-            aliases = item.get("aliases", [])
-
-            for alias in aliases:
-                if key == self.normalize(alias):
-                    return item.get("answer")
+            for candidate in candidates:
+                if self.normalize(candidate) == target:
+                    return item
 
         return None
 
     def get_knowledge_count(self):
         return len(self.get_verified_knowledge())
-
-
-if __name__ == "__main__":
-    memory = LearnMindMemory()
-
-    print("LearnMind Memory System Ready!")
-    print("Saved conversations:", len(memory.data))
-    print("Verified knowledge:", memory.get_knowledge_count())
